@@ -209,10 +209,16 @@ bool LLBP::predict(uint64_t pc) {
     // 4. Choose the correct prediction
     provider = scl_provider;
 
+
 #ifdef OVERWRITE_SCL
     if (llbp.isProvider) {
-        provider = BASE;
-        return llbp.pred;
+        auto mc = pcMetaCtr.find(pc);
+        if (mc != pcMetaCtr.end() && mc->second < 0) {
+            llbp.isProvider = false;   // meta says do not override
+        } else {
+            provider = BASE;
+            return llbp.pred;
+        }
     }
 #endif
 
@@ -321,6 +327,23 @@ void LLBP::updateTables(uint64_t pc, bool resolveDir, bool predDir) {
             (resolveDir != tage_pred) ? "Misp" : "Corr",
             stats.tageMispred,
             tage_pred, tageConf, tage_provider, HitBank, base_pred, baseConf);
+
+
+    // H3: update per-PC meta-counter whenever LLBP hits.
+    // Positive means LLBP has helped this PC before.
+    // Negative means TAGE has been better, so future LLBP overrides are blocked.
+    if (llbp.hit) {
+        bool llbp_would_correct = (resolveDir == llbp.pred);
+        bool tage_would_correct = tageCorrect(resolveDir);
+
+        if (llbp_would_correct && !tage_would_correct) {
+            auto& c = pcMetaCtr[pc];
+            if (c < 3) c++;
+        } else if (!llbp_would_correct && tage_would_correct) {
+            auto& c = pcMetaCtr[pc];
+            if (c > -4) c--;
+        }
+    }
 
 
     // 1. Table allocation --------------------
@@ -470,7 +493,8 @@ void LLBP::llbpUpdate(uint64_t pc, bool resolveDir, bool predDir) {
     // Update ----------------------------------------------------
     bool updateBim = false;
     bool updateLLBP = llbp.isProvider;
-    bool updateTAGE = !llbp.isProvider;
+    // bool updateTAGE = !llbp.isProvider;
+    bool updateTAGE = true;
 
 
     // Only the providing component is updated.
