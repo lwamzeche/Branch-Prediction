@@ -74,7 +74,7 @@ Check that the simulator works:
 
 ## Trace files
 
-The traces used in the ML-style workload experiments are local files and are not committed to the repository:
+The traces used in the ML-style workload experiments are local files and are not committed to the repository: but feel free to download them from here: https://drive.google.com/drive/folders/1dNTxzI_0iY5-jJStvNzRjHJKHcU57qik?usp=sharing
 
 ```text
 traces/matmul.champsim.trace.gz
