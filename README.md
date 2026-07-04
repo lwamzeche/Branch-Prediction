@@ -2,7 +2,7 @@
 
 This repository reproduces and extends experiments on the Last-Level Branch Predictor (LLBP), a context-based branch predictor built on top of a TAGE-SC-L baseline. The goal is to understand why LLBP improves accuracy on some server-style workloads but regresses on several compact ML-style workloads.
 
-This work was originally done as a UC Davis ECE research project. The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy.
+The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy.
 
 ## Main contribution
 
