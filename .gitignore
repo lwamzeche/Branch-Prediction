@@ -18,3 +18,8 @@ results/
 
 *.pred
 *.gz
+# Local Python environment
+.venv/
+
+# Windows metadata files
+*:Zone.Identifier

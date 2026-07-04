@@ -378,6 +378,18 @@ class LLBP : public TageSCL {
         bool shorter = false;
     } llbp;
 
+    // H3 per-PC usefulness gate.
+    // Counter range: [-4, +3]. Default 0 allows LLBP initially.
+    bool llbpOverrideAllowed = false;
+    std::unordered_map<uint64_t, int8_t> llbpMetaCounter;
+
+    bool allowLLBPOverride(uint64_t pc);
+    void updateLLBPMetaCounter(uint64_t pc, bool taken);
+
+    // H3 per-PC meta-counter:
+    // negative means LLBP should not override for this PC
+    std::unordered_map<uint64_t, int> pcMetaCtr;
+
     // The prediction function for the LLBP.
     void llbpPredict(uint64_t pc);
 
