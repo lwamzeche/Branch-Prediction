@@ -142,7 +142,7 @@ LLBP::LLBP(LLBPConfig cfg)
         // structure the lower bits determine the set=bucket.
         // The `fltTable`-map not only filters the history lengths
         // but also maps each length the correct pattern set index.
-        // E.e. for the four way associativity the following function
+        // E.e. for the four wayf associativity the following function
         // ensures that history length 6,10,13,14 gets assign
         // 0,4,8,12 with the lowest two bits 0b00. Thus, the set will
         // be the same.
@@ -494,7 +494,7 @@ void LLBP::llbpUpdate(uint64_t pc, bool resolveDir, bool predDir) {
     bool updateBim = false;
     bool updateLLBP = llbp.isProvider;
     // bool updateTAGE = !llbp.isProvider;
-    bool updateTAGE = true;
+    bool updateTAGE = !llbp.isProvider;
 
 
     // Only the providing component is updated.

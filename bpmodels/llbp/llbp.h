@@ -234,6 +234,7 @@ class LLBP : public TageSCL {
 
     /********************************************************************
      * Rolling Context Register RCR
+     *
      * The RCR maintains the previous executed branches to compute
      * a context ID.
      *
