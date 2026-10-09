@@ -1,14 +1,14 @@
 # Evaluating Last-Level Branch Predictor Behavior on ML-Style Workloads
 
-This repository reproduces and extends experiments on the Last-Level Branch Predictor (LLBP), a context-based branch predictor built on top of a TAGE-SC-L baseline. The goal is to understand why LLBP improves accuracy on some server-style workloads but regresses on several compact ML-style workloads.
+This repository reproduces and extends experiments on the Last-Level Branch Predictor (LLBP), a context-based branch predictor built on top of a TAGE-SC-L baseline. The goal is to understand why LLBP improves accuracy on some server-style workloads but regresses on several ML-style workloads.
 
-The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy.
+The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy, while keeping nearly all of LLBP's gain on the server workloads.
 
 ## Main contribution
 
 The central finding is:
 
-> LLBP is workload-dependent. On compact ML-style traces, the context signal can be weak or nearly constant. In those cases, LLBP may still override TAGE frequently, but those overrides often add little new information. A lightweight per-PC usefulness gate makes LLBP selective and substantially reduces the regressions.
+> LLBP is workload-dependent. On ML-style traces, the context signal can be weak or nearly constant. In those cases, LLBP may still override TAGE frequently, but those overrides often add little new information. A lightweight per-PC usefulness gate makes LLBP selective and substantially reduces the regressions.
 
 The project evaluates this through three hypotheses:
 
@@ -21,7 +21,8 @@ The project evaluates this through three hypotheses:
 ```text
 bpmodels/llbp/        LLBP implementation
 scripts/              Helper scripts for running experiments
-results/hypotheses/   Saved output logs from hypothesis experiments
+results/hypotheses/   Saved output logs from the earlier short hypothesis runs
+results_table5/       Logs and summary tables from the full-length runs
 traces/               Local trace files, not committed
 build/                Local CMake build directory, not committed
 ```
@@ -36,8 +37,8 @@ Install dependencies inside Ubuntu:
 sudo apt update
 sudo apt upgrade -y
 
-sudo apt install -y \\
-  git cmake build-essential libboost-all-dev \\
+sudo apt install -y \
+  git cmake build-essential libboost-all-dev \
   python3-pip python3-venv parallel wget unzip zstd
 ```
 
@@ -81,9 +82,10 @@ traces/matmul.champsim.trace.gz
 traces/decision_tree.champsim.trace.gz
 traces/transformer.champsim.trace.gz
 traces/diffusion.champsim.trace.gz
+traces/llama3-8b.champsim.trace.gz
 ```
 
-The original LLBP repository also provides a trace download script:
+The original LLBP repository also provides a trace download script for the 14 server traces:
 
 ```bash
 chmod +x utils/download_traces.sh
@@ -92,31 +94,38 @@ chmod +x utils/download_traces.sh
 
 ## Basic run command
 
-Each experiment uses:
+Each experiment uses the same run length as the LLBP paper:
 
-- 1M warmup instructions
-- 10M simulation instructions
+- 100M warmup instructions
+- 200M simulation instructions
 
 Example:
 
 ```bash
-./build/predictor -b llbp \\
-  -i traces/matmul.champsim.trace.gz \\
-  -w 1000000 \\
-  -n 10000000
+./build/predictor -b llbp \
+  -i traces/matmul.champsim.trace.gz \
+  --simulate-btb \
+  -w 100000000 \
+  -n 200000000
+```
+
+To run every trace in `traces/` through both `tage64kscl` and `llbp` and print a summary table:
+
+```bash
+SIM=200000000 bash scripts/run_table5.sh
 ```
 
 Useful result extraction commands:
 
 ```bash
-grep -H "Cond MPKI" results/hypotheses/*/*.txt
-grep -H "LLBP:: LLBPHits" results/hypotheses/*/*.txt
+grep -H "ROI MPKI" results_table5/*/*.txt
+grep -H "LLBP:: LLBPHits" results_table5/*/*.llbp.txt
 ```
 
-The main metric is conditional MPKI:
+The main metric is conditional MPKI over the simulated region, after warmup:
 
 ```text
-Cond MPKI
+ROI MPKI
 ```
 
 The LLBP override breakdown is printed as:
@@ -141,12 +150,15 @@ The baseline comparison is TAGE-SC-L versus the original LLBP.
 
 | Workload | TAGE Baseline MPKI | Original LLBP MPKI | Regression |
 |---|---:|---:|---:|
-| matmul | 0.6958 | 0.7565 | +8.7% |
-| decision_tree | 0.7331 | 0.7772 | +6.0% |
-| transformer | 0.7075 | 0.7315 | +3.4% |
-| diffusion | 0.7068 | 0.7158 | +1.3% |
+| matmul | 0.3275 | 0.3278 | +0.1% |
+| decision_tree | 19.6574 | 19.7729 | +0.6% |
+| transformer | 0.3492 | 0.4316 | +23.6% |
+| diffusion | 0.0995 | 0.1101 | +10.7% |
+| llama3-8b | 0.0060 | 0.0080 | +33.3% |
 
-The original LLBP regresses on all four ML-style traces.
+The original LLBP regresses on all five ML-style traces. The regression is large on `transformer`, `diffusion`, and `llama3-8b`, and small on `matmul` and `decision_tree`. The MPKI of `llama3-8b` is very low, so its percentage moves a lot with a small number of mispredictions.
+
+On the 14 server traces from the LLBP paper, the same original LLBP reduces MPKI by 10.1% on average and improves 13 of the 14 traces, which is in line with the roughly 8-9% average reported in the paper. So the simulator setup reproduces LLBP where LLBP is meant to work, and the ML regression is not a setup artifact.
 
 ## Hypothesis 1: Bad overrides are not the main cause
 
@@ -157,6 +169,8 @@ LLBP regresses because its override rule is too aggressive and creates too many 
 ### Result
 
 This hypothesis is falsified. Bad override rates are very low across the ML-style workloads.
+
+Counts below are from the earlier short runs (1M warmup / 10M simulated, compact traces).
 
 | Workload | GoodOv | BadOv | SameCorr | SameWrong | Total LLBP Overrides | Bad Override Rate |
 |---|---:|---:|---:|---:|---:|---:|
@@ -197,16 +211,17 @@ This makes TAGE keep learning even when LLBP provides the final prediction.
 
 ### Result
 
-Shadow-updating TAGE does not fix the regressions.
+Shadow-updating TAGE recovers part of the regression, but does not remove it.
 
 | Workload | TAGE Baseline MPKI | Original LLBP MPKI | Shadow LLBP MPKI | Interpretation |
 |---|---:|---:|---:|---|
-| matmul | 0.6958 | 0.7565 | 0.7696 | Worse |
-| decision_tree | 0.7331 | 0.7772 | 0.7630 | Better, but still regresses |
-| transformer | 0.7075 | 0.7315 | 0.7346 | About same/worse |
-| diffusion | 0.7068 | 0.7158 | 0.7162 | About same |
+| matmul | 0.3275 | 0.3278 | 0.3284 | About same |
+| decision_tree | 19.6574 | 19.7729 | 19.7438 | Slightly better, still regresses |
+| transformer | 0.3492 | 0.4316 | 0.3536 | Much better, small regression left |
+| diffusion | 0.0995 | 0.1101 | 0.1067 | Better, but still regresses |
+| llama3-8b | 0.0060 | 0.0080 | 0.0072 | Better, but still regresses |
 
-The apparent good overrides collapse when TAGE keeps learning:
+The apparent good overrides collapse when TAGE keeps learning (counts from the earlier short runs, 1M warmup / 10M simulated, compact traces):
 
 | Workload | Original GoodOv | Shadow GoodOv |
 |---|---:|---:|
@@ -220,6 +235,8 @@ The apparent good overrides collapse when TAGE keeps learning:
 Training interference exists, but it is not the full explanation.
 
 The collapse in `GoodOv` shows that many original LLBP “good overrides” happened because TAGE had been denied training. Once TAGE keeps learning, those apparent wins disappear. However, MPKI does not return to the TAGE baseline, so TAGE training interference alone is not the root cause.
+
+This experiment is what led to H3. If many of LLBP's wins only exist because TAGE was not trained, then the better question is, branch by branch, whether LLBP is actually helping.
 
 ## Hypothesis 3: LLBP should not override when context is uninformative
 
@@ -235,6 +252,8 @@ The H3 design adds a per-PC signed meta-counter:
 - Decrement when LLBP would be wrong and TAGE would be correct.
 - Allow LLBP to override only when the counter is nonnegative.
 - Suppress LLBP when the counter is negative.
+
+When LLBP is suppressed for a branch, its prediction is no longer forced through: the statistical corrector and loop predictor are allowed to overrule it, and TAGE, not the LLBP pattern, is trained on that branch.
 
 ### Core code idea
 
@@ -275,12 +294,13 @@ if (llbp.hit) {
 
 | Workload | TAGE Baseline MPKI | Original LLBP MPKI | H3-only Meta MPKI | Effect |
 |---|---:|---:|---:|---|
-| matmul | 0.6958 | 0.7565 | 0.7025 | Large improvement |
-| decision_tree | 0.7331 | 0.7772 | 0.7421 | Large improvement |
-| transformer | 0.7075 | 0.7315 | 0.7096 | Large improvement |
-| diffusion | 0.7068 | 0.7158 | 0.7096 | Improvement |
+| matmul | 0.3275 | 0.3278 | 0.3261 | Slightly better than TAGE |
+| decision_tree | 19.6574 | 19.7729 | 19.6556 | Regression removed |
+| transformer | 0.3492 | 0.4316 | 0.3496 | Regression removed |
+| diffusion | 0.0995 | 0.1101 | 0.1015 | Large improvement |
+| llama3-8b | 0.0060 | 0.0080 | 0.0063 | Large improvement |
 
-H3-only strongly suppresses unnecessary LLBP overrides:
+H3-only strongly suppresses unnecessary LLBP overrides (counts from the earlier short runs, 1M warmup / 10M simulated, compact traces):
 
 | Workload | Original Overrides | H3-only Overrides | Reduction |
 |---|---:|---:|---:|
@@ -309,12 +329,13 @@ bool updateTAGE = true;
 
 | Workload | TAGE Baseline MPKI | Original LLBP MPKI | H3 + Shadow MPKI | Effect |
 |---|---:|---:|---:|---|
-| matmul | 0.6958 | 0.7565 | 0.6963 | Nearly eliminates regression |
-| decision_tree | 0.7331 | 0.7772 | 0.7445 | Removes most regression |
-| transformer | 0.7075 | 0.7315 | 0.7168 | Removes most regression |
-| diffusion | 0.7068 | 0.7158 | 0.7052 | Flips to slight improvement |
+| matmul | 0.3275 | 0.3278 | 0.3274 | Matches TAGE |
+| decision_tree | 19.6574 | 19.7729 | 19.6991 | Removes most regression |
+| transformer | 0.3492 | 0.4316 | 0.3503 | Nearly eliminates regression |
+| diffusion | 0.0995 | 0.1101 | 0.1019 | Removes most regression |
+| llama3-8b | 0.0060 | 0.0080 | 0.0059 | Matches TAGE |
 
-Override volume after H3 + shadow:
+Override volume after H3 + shadow (counts from the earlier short runs, 1M warmup / 10M simulated, compact traces):
 
 | Workload | Original Overrides | H3 + Shadow Overrides | Reduction |
 |---|---:|---:|---:|
@@ -325,7 +346,24 @@ Override volume after H3 + shadow:
 
 ### Interpretation
 
-H3 + shadow gives the strongest result. It keeps TAGE trained while also suppressing LLBP when context is not useful. The strongest case is `matmul`, where MPKI improves from original LLBP `0.7565` to `0.6963`, nearly matching the TAGE baseline of `0.6958`.
+H3 + shadow also removes nearly all of the ML regression. It keeps TAGE trained while also suppressing LLBP when context is not useful. On these five traces it lands very close to H3-only, so the ML traces alone do not separate the two designs. The server workloads do.
+
+## Server workloads and the final design
+
+LLBP was designed for server workloads, so a fix for the ML traces should not give up what LLBP gains there. The table shows the mean MPKI reduction over TAGE for each configuration (positive is better than TAGE).
+
+| Configuration | Server traces (14) | ML-style traces (5) |
+|---|---:|---:|
+| Original LLBP | 10.1% | -13.7% |
+| Shadow update (H2) | 8.0% | -5.8% |
+| H3 + shadow | 7.6% | -0.3% |
+| H3-only | 9.9% | -1.3% |
+
+H3-only keeps almost all of LLBP's server benefit, 9.9% against 10.1%, while removing nearly all of the ML regression. With the shadow update added, the server benefit drops to 7.6%. LLBP is built so that LLBP and TAGE hold different patterns, and training TAGE on LLBP hits gives up part of that separation on the workloads where LLBP is most useful.
+
+The final design is therefore the per-PC meta-counter alone (H3-only). The shadow update stays in the project as the experiment that exposed the training interference and motivated the gate, and as an ablation.
+
+Two of the server traces (`charlie` and `whiskey`) are shorter than 300M instructions and wrap around during the run. They are the LLBP authors' traces and are run as provided. Per-trace numbers are in `results_table5/*/table5.csv`.
 
 ## Final conclusion
 
@@ -337,24 +375,34 @@ The per-PC meta-counter makes LLBP selective:
 - It suppresses LLBP when TAGE has historically been better.
 - It dramatically reduces unnecessary override volume.
 - It recovers most of the lost accuracy on ML-style traces.
+- It keeps nearly all of LLBP's benefit on the server traces (9.9% against 10.1% mean MPKI reduction).
 
 The broader lesson is that context-based last-level predictors need runtime usefulness gating. A fixed longest-history-wins or context-hit-based override policy is not robust across diverse workloads.
 
 ## Branch guide
 
-Suggested branch organization:
+Branch organization:
 
 ```text
-main                    Clean project branch
-rerun-three-hypotheses  Original rerun baseline
-h2-shadow-update         Shadow TAGE update experiment
-h3-meta-counter          Per-PC meta-counter experiment
-h3-meta-plus-shadow      Per-PC meta-counter + shadow update ablation
+main                 Final design: per-PC meta-counter (H3-only)
+h3-only-rebuild      Per-PC meta-counter experiment, same predictor code as main
+h2-shadow-rebuild    Shadow TAGE update experiment
+h3-meta-counter      Original, unmodified LLBP used for the baseline runs (the name is historical)
+shadow-plus-gate     Tag on the earlier main: per-PC meta-counter + shadow update ablation
 ```
 
 ## Reproducing the saved result tables
 
-To inspect saved MPKI values:
+To inspect the full-length results (100M warmup / 200M simulated):
+
+```bash
+cat results_table5/*/table5.csv
+grep -H "ROI MPKI" results_table5/*/*.txt
+```
+
+Each branch holds the `results_table5/` folder for its own predictor build.
+
+To inspect saved MPKI values from the earlier short runs:
 
 ```bash
 grep -H "Cond MPKI" results/hypotheses/h1_original/*.txt
@@ -375,5 +423,5 @@ grep -H "LLBP:: LLBPHits" results/hypotheses/h3_meta_plus_shadow/*.txt
 ## Notes
 
 - `build/`, `.venv/`, and `traces/` should remain local and should not be committed.
-- The saved result logs in `results/hypotheses/` are small enough to keep for reproducibility.
+- The saved result logs in `results/hypotheses/` and `results_table5/` are small enough to keep for reproducibility.
 - Any structural predictor change requires rebuilding the simulator before rerunning experiments.
