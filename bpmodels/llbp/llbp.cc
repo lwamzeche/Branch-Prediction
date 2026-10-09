@@ -470,7 +470,7 @@ void LLBP::llbpUpdate(uint64_t pc, bool resolveDir, bool predDir) {
     // Update ----------------------------------------------------
     bool updateBim = false;
     bool updateLLBP = llbp.isProvider;
-    bool updateTAGE = !llbp.isProvider;
+    bool updateTAGE = true;
 
 
     // Only the providing component is updated.
