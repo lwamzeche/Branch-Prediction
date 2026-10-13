@@ -2,7 +2,7 @@
 
 This repository reproduces and extends experiments on the Last-Level Branch Predictor (LLBP), a context-based branch predictor built on top of a TAGE-SC-L baseline. The goal is to understand why LLBP improves accuracy on some server-style workloads but regresses on several ML-style workloads.
 
-The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy, while keeping nearly all of LLBP's gain on the server workloads.
+The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy, while keeping nearly all of LLBP's gain on the server workloads. In the final design the counters live in a small fixed-size table: 1,024 entries of 3 bits each, 384 bytes in total.
 
 ## Main contribution
 
@@ -22,7 +22,7 @@ The project evaluates this through three hypotheses:
 bpmodels/llbp/        LLBP implementation
 scripts/              Helper scripts for running experiments
 results/hypotheses/   Saved output logs from the earlier short hypothesis runs
-results_table5/       Logs and summary tables from the full-length runs
+results_table5/       Logs and summary tables from the full-length runs, one folder per configuration
 traces/               Local trace files, not committed
 build/                Local CMake build directory, not committed
 ```
@@ -255,6 +255,8 @@ The H3 design adds a per-PC signed meta-counter:
 
 When LLBP is suppressed for a branch, its prediction is no longer forced through: the statistical corrector and loop predictor are allowed to overrule it, and TAGE, not the LLBP pattern, is trained on that branch.
 
+This first version keeps one counter per branch PC in an unbounded map (`pcMetaCtr`), so its storage grows with the number of branches in the program. That is fine for testing the idea but could not be built in hardware. The final design keeps exactly the same rule and stores the counters in a fixed-size table instead; see [Finite gate table](#finite-gate-table-final-design) below. The H3 results in this section come from the unbounded version.
+
 ### Core code idea
 
 In `predict()`:
@@ -358,12 +360,113 @@ LLBP was designed for server workloads, so a fix for the ML traces should not gi
 | Shadow update (H2) | 8.0% | -5.8% |
 | H3 + shadow | 7.6% | -0.3% |
 | H3-only | 9.9% | -1.3% |
+| H3-only, 1,024-entry x 3-bit table (final) | 9.9% | -1.1% |
 
 H3-only keeps almost all of LLBP's server benefit, 9.9% against 10.1%, while removing nearly all of the ML regression. With the shadow update added, the server benefit drops to 7.6%. LLBP is built so that LLBP and TAGE hold different patterns, and training TAGE on LLBP hits gives up part of that separation on the workloads where LLBP is most useful.
 
-The final design is therefore the per-PC meta-counter alone (H3-only). The shadow update stays in the project as the experiment that exposed the training interference and motivated the gate, and as an ablation.
+The final design is therefore the per-PC meta-counter alone (H3-only), with its counters stored in a 1,024-entry table (next section). The shadow update stays in the project as the experiment that exposed the training interference and motivated the gate, and as an ablation.
 
 Two of the server traces (`charlie` and `whiskey`) are shorter than 300M instructions and wrap around during the run. They are the LLBP authors' traces and are run as provided. Per-trace numbers are in `results_table5/*/table5.csv`.
+
+## Finite gate table (final design)
+
+The H3 experiments above store one counter per branch in an unbounded map. Real hardware needs a fixed amount of storage, so the final design replaces the map with a fixed-size table. The update rule and the override rule are unchanged; only where the counters live is different.
+
+### How it works
+
+- The table has `2^GATE_LOG_ENTRIES` entries, each a signed saturating counter of `GATE_BITS` bits.
+- The default is 1,024 entries x 3 bits (range -4 to +3), which is 384 bytes.
+- All entries start at 0, which means "allow LLBP to override", the same default as the map.
+- A branch finds its entry by folding its PC down to the index width. The low bits are not dropped, because x86 branches are not 4-byte aligned.
+- The table is untagged and direct-mapped, like TAGE's base bimodal table. Nothing is ever allocated or evicted.
+
+In `bpmodels/llbp/llbp.cc`:
+
+```cpp
+#ifndef GATE_LOG_ENTRIES
+#define GATE_LOG_ENTRIES 10
+#endif
+#ifndef GATE_BITS
+#define GATE_BITS 3
+#endif
+
+// Finite gate table: 2^GATE_LOG_ENTRIES untagged entries of GATE_BITS-bit counters
+static constexpr uint32_t GATE_ENTRIES = 1u << GATE_LOG_ENTRIES;
+static constexpr int GATE_MAX = (1 << (GATE_BITS - 1)) - 1;
+static constexpr int GATE_MIN = -(1 << (GATE_BITS - 1));
+static int8_t gateTable[GATE_ENTRIES];
+
+static inline int8_t& gateCtr(uint64_t pc) {
+    uint64_t h = pc ^ (pc >> GATE_LOG_ENTRIES) ^ (pc >> (2 * GATE_LOG_ENTRIES));
+    return gateTable[h & (GATE_ENTRIES - 1)];
+}
+```
+
+`predict()` checks `gateCtr(pc) < 0` instead of looking up the map, and `updateTables()` increments or decrements `gateCtr(pc)` between `GATE_MIN` and `GATE_MAX` instead of the fixed -4 and +3.
+
+### What happens when the table is full
+
+It never fills up in the sense of running out of room. Every branch always maps to exactly one entry. When a program has more gate-relevant branches than entries, several branches share one counter (aliasing), and that counter holds their combined vote:
+
+- If all branches sharing an entry are helped by LLBP, or all are hurt by it, the shared counter makes the right decision for all of them.
+- If they disagree, whichever branch trains the counter more often wins, and the others get the wrong decision.
+
+A wrong gate decision never corrupts LLBP's or TAGE's tables. It only picks which of two real predictions is used, and the counter keeps training, so it corrects itself over time.
+
+On the server traces, more than 90% of the 1,024 entries end up in use, yet the server benefit is unchanged. On the ML traces, at most about 120 entries are ever used.
+
+### Checking which configuration ran
+
+Every LLBP log prints the table configuration with the stats:
+
+```text
+GATE:: Entries:1024, Bits:3, Storage:384B, NonZero:969(0.9463)
+```
+
+`NonZero` is the number of entries currently holding a non-zero counter, a rough measure of how crowded the table is. The stats are printed several times during a run; the last line is the final state.
+
+```bash
+grep -h "^GATE::" results_table5/gate1k/*.llbp.txt | cut -d, -f1-3 | sort -u
+```
+
+### Table size and counter width results
+
+Mean MPKI reduction over TAGE-SC-L (positive is better than TAGE), 100M warmup / 200M simulated, same traces as above:
+
+| Configuration | Storage | Server traces (14) | ML-style traces (5) | Results folder |
+|---|---:|---:|---:|---|
+| Original LLBP, no gate | 0 | 10.06% | -13.65% | `stock` (baseline branch) |
+| Unbounded per-PC map | grows with the program | 9.91% | -1.34% | `gateonly` |
+| **1,024 entries x 3 bits (default)** | **384 B** | **9.92%** | **-1.08%** | `gate1k` |
+| 256 entries x 3 bits | 96 B | 10.21% | -1.34% | `gate256` |
+| 1,024 entries x 2 bits | 256 B | 9.95% | -0.55% | `gate1k_2b` |
+| 1,024 entries x 1 bit | 128 B | 9.74% | -3.93% | `gate1k_1b` |
+
+How to read it:
+
+- **1,024 x 3 bits matches the unbounded map.** Server stays at 9.9% and the ML regression stays removed, for 384 bytes, about 0.6% of the 64 KB TAGE-SC-L baseline.
+- **256 entries is too crowded for some ML traces.** The server mean holds, but more sharing raises the `diffusion` regression from -2.4% (1,024 entries) to -5.4%. That is why the default is 1,024 entries.
+- **2 and 3 bits both work.** A 1-bit counter flips on a single bad outcome and gives up some server benefit (9.7%).
+- **The ML means move around because of `llama3-8b`.** Its MPKI is about 0.006, so a few dozen mispredictions change its percentage by several points. The mean ML MPKI stays within about 0.2% of TAGE for every finite table size.
+
+Per-trace numbers are in `results_table5/<folder>/table5.csv`.
+
+### Changing the table size
+
+Edit the two defines at the top of `bpmodels/llbp/llbp.cc`, rebuild, and run with a new `TAG` so earlier results are not overwritten. Passing `-DGATE_...` flags through CMake does not work, because `CMakeLists.txt` sets `CMAKE_CXX_FLAGS` directly.
+
+```bash
+# 256 entries x 3 bits
+sed -i "s/^#define GATE_LOG_ENTRIES .*/#define GATE_LOG_ENTRIES 8/" bpmodels/llbp/llbp.cc
+sed -i "s/^#define GATE_BITS .*/#define GATE_BITS 3/" bpmodels/llbp/llbp.cc
+cmake --build build -j$(nproc)
+
+SIM=200000000 TAG=gate256 bash scripts/run_table5.sh
+```
+
+`GATE_LOG_ENTRIES` is the log2 of the entry count (8 = 256, 10 = 1,024, 12 = 4,096). Storage is entries x bits / 8 bytes. Wait for a run to finish before rebuilding, because a rebuild replaces the binary the run is using.
+
+The unbounded-map version used for the `gateonly` results is in the history of the `h3-only-rebuild` branch, in the commit before the finite table was added.
 
 ## Final conclusion
 
@@ -376,6 +479,7 @@ The per-PC meta-counter makes LLBP selective:
 - It dramatically reduces unnecessary override volume.
 - It recovers most of the lost accuracy on ML-style traces.
 - It keeps nearly all of LLBP's benefit on the server traces (9.9% against 10.1% mean MPKI reduction).
+- It is cheap: a 1,024-entry table of 3-bit counters (384 bytes) gives the same results as one counter per branch.
 
 The broader lesson is that context-based last-level predictors need runtime usefulness gating. A fixed longest-history-wins or context-hit-based override policy is not robust across diverse workloads.
 
@@ -384,7 +488,7 @@ The broader lesson is that context-based last-level predictors need runtime usef
 Branch organization:
 
 ```text
-main                 Final design: per-PC meta-counter (H3-only)
+main                 Final design: per-PC meta-counter (H3-only) in a 1,024-entry x 3-bit table
 h3-only-rebuild      Per-PC meta-counter experiment, same predictor code as main
 h2-shadow-rebuild    Shadow TAGE update experiment
 h3-meta-counter      Original, unmodified LLBP used for the baseline runs (the name is historical)
@@ -400,7 +504,7 @@ cat results_table5/*/table5.csv
 grep -H "ROI MPKI" results_table5/*/*.txt
 ```
 
-Each branch holds the `results_table5/` folder for its own predictor build.
+Each branch holds the `results_table5/` folder for its own predictor build. On `main`, `gate1k`, `gate256`, `gate1k_2b`, and `gate1k_1b` are the table-size runs and `gateonly` is the unbounded-map run.
 
 To inspect saved MPKI values from the earlier short runs:
 
