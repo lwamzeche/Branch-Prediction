@@ -47,6 +47,24 @@ namespace LLBP {
 
 #define OVERWRITE_SCL
 
+#ifndef GATE_LOG_ENTRIES
+#define GATE_LOG_ENTRIES 10
+#endif
+#ifndef GATE_BITS
+#define GATE_BITS 3
+#endif
+
+// Finite gate table: 2^GATE_LOG_ENTRIES untagged entries of GATE_BITS-bit counters
+static constexpr uint32_t GATE_ENTRIES = 1u << GATE_LOG_ENTRIES;
+static constexpr int GATE_MAX = (1 << (GATE_BITS - 1)) - 1;
+static constexpr int GATE_MIN = -(1 << (GATE_BITS - 1));
+static int8_t gateTable[GATE_ENTRIES];
+
+static inline int8_t& gateCtr(uint64_t pc) {
+    uint64_t h = pc ^ (pc >> GATE_LOG_ENTRIES) ^ (pc >> (2 * GATE_LOG_ENTRIES));
+    return gateTable[h & (GATE_ENTRIES - 1)];
+}
+
 /* The hash function is defined by 4 paramenters
  *
  * T: Type of history (T). Which branches should be hased
@@ -212,8 +230,7 @@ bool LLBP::predict(uint64_t pc) {
 
 #ifdef OVERWRITE_SCL
     if (llbp.isProvider) {
-        auto mc = pcMetaCtr.find(pc);
-        if (mc != pcMetaCtr.end() && mc->second < 0) {
+        if (gateCtr(pc) < 0) {
             llbp.isProvider = false;   // meta says do not override
         } else {
             provider = BASE;
@@ -337,11 +354,11 @@ void LLBP::updateTables(uint64_t pc, bool resolveDir, bool predDir) {
         bool tage_would_correct = tageCorrect(resolveDir);
 
         if (llbp_would_correct && !tage_would_correct) {
-            auto& c = pcMetaCtr[pc];
-            if (c < 3) c++;
+            auto& c = gateCtr(pc);
+            if (c < GATE_MAX) c++;
         } else if (!llbp_would_correct && tage_would_correct) {
-            auto& c = pcMetaCtr[pc];
-            if (c > -4) c--;
+            auto& c = gateCtr(pc);
+            if (c > GATE_MIN) c--;
         }
     }
 
@@ -1214,6 +1231,12 @@ void LLBP::PrintStat(double instr) {
         numContexts, nCtx, nCtx / (double)numContexts,
         nCtxUseful, nCtxUseful / (double)numContexts
         );
+
+    uint32_t gateUsed = 0;
+    for (auto c : gateTable) gateUsed += (c != 0);
+    printf("GATE:: Entries:%u, Bits:%i, Storage:%uB, NonZero:%u(%.4f)\n",
+           GATE_ENTRIES, GATE_BITS, (GATE_ENTRIES * GATE_BITS + 7) / 8,
+           gateUsed, gateUsed / (double)GATE_ENTRIES);
 
 #define PRINTHIST
 
