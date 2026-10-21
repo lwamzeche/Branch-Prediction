@@ -2,7 +2,7 @@
 
 This repository reproduces and extends experiments on the Last-Level Branch Predictor (LLBP), a context-based branch predictor built on top of a TAGE-SC-L baseline. The goal is to understand why LLBP improves accuracy on some server-style workloads but regresses on several ML-style workloads.
 
-The main contribution is a hypothesis-driven analysis showing that LLBP regression is not mainly caused by excessive bad overrides. Instead, LLBP often overrides TAGE on branches where its context signal adds little useful information. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy, while keeping nearly all of LLBP's gain on the server workloads. In the final design the counters live in a small fixed-size table: 1,024 entries of 3 bits each, 384 bytes in total.
+The main contribution is a hypothesis-driven analysis showing that LLBP regression cannot be explained by bad overrides alone. Bad overrides explain the two workloads where LLBP overrides wrongly most often, but three of the five ML-style workloads regress even though their bad override rates are lower than on the server traces where LLBP helps. On those workloads, LLBP overrides TAGE on branches where its context signal adds little useful information, and many of its apparent wins exist only because TAGE was denied training. A simple per-PC meta-counter suppresses unhelpful overrides and recovers most of the lost accuracy, while keeping nearly all of LLBP's gain on the server workloads. In the final design the counters live in a small fixed-size table: 1,024 entries of 3 bits each, 384 bytes in total.
 
 ## Main contribution
 
@@ -160,7 +160,7 @@ The original LLBP regresses on all five ML-style traces. The regression is large
 
 On the 14 server traces from the LLBP paper, the same original LLBP reduces MPKI by 10.1% on average and improves 13 of the 14 traces, which is in line with the roughly 8-9% average reported in the paper. So the simulator setup reproduces LLBP where LLBP is meant to work, and the ML regression is not a setup artifact.
 
-## Hypothesis 1: Bad overrides are not the main cause
+## Hypothesis 1: Bad overrides explain only part of the regression
 
 ### Hypothesis
 
@@ -168,9 +168,44 @@ LLBP regresses because its override rule is too aggressive and creates too many 
 
 ### Result
 
-This hypothesis is falsified. Bad override rates are very low across the ML-style workloads.
+This hypothesis holds for two workloads and fails for the other three.
 
-Counts below are from the earlier short runs (1M warmup / 10M simulated, compact traces).
+Counts below are from the full-length runs (100M warmup / 200M simulated).
+
+| Workload | GoodOv | BadOv | SameCorr | SameWrong | Total LLBP Overrides | Bad Override Rate |
+|---|---:|---:|---:|---:|---:|---:|
+| matmul | 468 | 589 | 117,100 | 140 | 118,297 | 0.50% |
+| decision_tree | 8,070 | 29,057 | 247,545 | 7,186 | 291,858 | 9.96% |
+| transformer | 1,404 | 17,430 | 323,345 | 944 | 343,123 | 5.08% |
+| diffusion | 6,041 | 1,992 | 3,194,347 | 934 | 3,203,314 | 0.06% |
+| llama3-8b | 64,733 | 520 | 279,315 | 68 | 344,636 | 0.15% |
+| server (14 traces) | 11.0M | 428K | 36.7M | 501K | 48.6M | 0.9% |
+
+The table below turns each MPKI gap into extra mispredictions over the 200M-instruction window and compares it with the number of bad overrides.
+
+| Workload | Extra mispredictions vs. TAGE | BadOv | BadOv as share of extra |
+|---|---:|---:|---:|
+| matmul | 60 | 589 | 982% |
+| decision_tree | 23,100 | 29,057 | 126% |
+| transformer | 16,480 | 17,430 | 106% |
+| diffusion | 2,120 | 1,992 | 94% |
+| llama3-8b | 400 | 520 | 130% |
+
+### Interpretation
+
+The workloads split into two groups.
+
+On `decision_tree` and `transformer`, H1 holds. Their bad override rates are about 10 and 5 times the server rate, and bad overrides outnumber good ones by more than three to one. LLBP is overriding too aggressively there, and its bad overrides are enough to explain the regression.
+
+On `matmul`, `diffusion`, and `llama3-8b`, H1 does not hold. Their bad override rates are below the 0.9% seen on the server traces, where LLBP helps, yet all three regress. `llama3-8b` regresses the most of any workload while its good overrides outnumber its bad ones by more than a hundred to one. The bad override rate cannot tell a workload where LLBP helps from one where it hurts.
+
+Most LLBP overrides also agree with TAGE (`SameCorr`), from 81% on `llama3-8b` to 99% on `matmul` and `diffusion`, so most of LLBP's activity changes nothing.
+
+The open question is why 64,733 good overrides on `llama3-8b` do not turn into a net gain. H2 answers it.
+
+### Earlier short runs
+
+H1 was first marked as falsified based on the earlier short runs (1M warmup / 10M simulated, compact traces), where the bad override rate stayed below 0.7% on all four kernels. Those counts use a much shorter warmup and window, so they are not comparable to the full-length runs above. They are kept here for reference.
 
 | Workload | GoodOv | BadOv | SameCorr | SameWrong | Total LLBP Overrides | Bad Override Rate |
 |---|---:|---:|---:|---:|---:|---:|
@@ -178,14 +213,6 @@ Counts below are from the earlier short runs (1M warmup / 10M simulated, compact
 | diffusion | 2,218 | 135 | 24,165 | 30 | 26,548 | 0.51% |
 | matmul | 10,410 | 499 | 110,264 | 155 | 121,328 | 0.41% |
 | transformer | 4,145 | 189 | 82,559 | 41 | 86,934 | 0.22% |
-
-### Interpretation
-
-The key observation is that `SameCorr` dominates. LLBP participates heavily, but most of the time it agrees with TAGE instead of adding new useful information.
-
-For example, on `matmul`, LLBP overrides 121,328 times, but 110,264 of those are `SameCorr`. This means LLBP is very active, but it is usually not providing unique predictive value.
-
-Therefore, the issue is not that LLBP is making a huge number of bad overrides. The deeper issue is that LLBP is overriding in places where context is not informative enough.
 
 ## Hypothesis 2: TAGE training interference
 
@@ -235,6 +262,8 @@ The apparent good overrides collapse when TAGE keeps learning (counts from the e
 Training interference exists, but it is not the full explanation.
 
 The collapse in `GoodOv` shows that many original LLBP “good overrides” happened because TAGE had been denied training. Once TAGE keeps learning, those apparent wins disappear. However, MPKI does not return to the TAGE baseline, so TAGE training interference alone is not the root cause.
+
+The full-length counts from H1 show the same thing without the shadow update. `GoodOv` and `BadOv` are judged against LLBP's internal TAGE, which is not trained when LLBP provides the prediction. On `llama3-8b`, LLBP has 64,733 good overrides and 520 bad ones but still ends up worse than TAGE. The internal TAGE must therefore make at least 64,213 more mispredictions than a standalone TAGE, which cancels more than 99% of the apparent wins. On `diffusion`, the training loss outweighs all of LLBP's good overrides, which is why bad overrides cover only 94% of its regression.
 
 This experiment is what led to H3. If many of LLBP's wins only exist because TAGE was not trained, then the better question is, branch by branch, whether LLBP is actually helping.
 
@@ -404,6 +433,18 @@ static inline int8_t& gateCtr(uint64_t pc) {
 
 `predict()` checks `gateCtr(pc) < 0` instead of looking up the map, and `updateTables()` increments or decrements `gateCtr(pc)` between `GATE_MIN` and `GATE_MAX` instead of the fixed -4 and +3.
 
+### Final design results on the ML-style traces
+
+These are the per-trace numbers for the default 1,024-entry x 3-bit table, the configuration used in the paper.
+
+| Workload | TAGE Baseline MPKI | Original LLBP MPKI | Final Gate MPKI | Change vs. TAGE |
+|---|---:|---:|---:|---:|
+| matmul | 0.3275 | 0.3278 | 0.3261 | -0.4% |
+| decision_tree | 19.6574 | 19.7729 | 19.6556 | 0.0% |
+| transformer | 0.3492 | 0.4316 | 0.3496 | +0.1% |
+| diffusion | 0.0995 | 0.1101 | 0.1019 | +2.4% |
+| llama3-8b | 0.0060 | 0.0080 | 0.0062 | +3.3% |
+
 ### What happens when the table is full
 
 It never fills up in the sense of running out of room. Every branch always maps to exactly one entry. When a program has more gate-relevant branches than entries, several branches share one counter (aliasing), and that counter holds their combined vote:
@@ -470,7 +511,7 @@ The unbounded-map version used for the `gateonly` results is in the history of t
 
 ## Final conclusion
 
-LLBP regression on these ML-style workloads is not mainly caused by a high bad-override rate. Instead, the core issue is that LLBP often remains active when its context signal carries little additional information beyond TAGE.
+LLBP regression on these ML-style workloads cannot be explained by bad overrides alone. On `decision_tree` and `transformer`, LLBP does override wrongly far more often than on server traces. On `matmul`, `diffusion`, and `llama3-8b`, it regresses with bad override rates below the server rate, because it stays active when its context signal carries little additional information beyond TAGE, and because its apparent wins mostly come from TAGE being denied training.
 
 The per-PC meta-counter makes LLBP selective:
 
