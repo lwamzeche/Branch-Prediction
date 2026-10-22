@@ -395,7 +395,7 @@ H3-only keeps almost all of LLBP's server benefit, 9.9% against 10.1%, while rem
 
 The final design is therefore the per-PC meta-counter alone (H3-only), with its counters stored in a 1,024-entry table (next section). The shadow update stays in the project as the experiment that exposed the training interference and motivated the gate, and as an ablation.
 
-Two of the server traces (`charlie` and `whiskey`) are shorter than 300M instructions and wrap around during the run. They are the LLBP authors' traces and are run as provided. Per-trace numbers are in `results_table5/*/table5.csv`.
+Every trace, including all 14 server traces, is longer than 300M instructions, so none of them wraps around during a 100M warmup / 200M simulated run. `scripts/run_table5.sh` checks this before it starts and prints `full` for each trace. Per-trace numbers are in `results_table5/*/table5.csv`.
 
 ## Finite gate table (final design)
 
