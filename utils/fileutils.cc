@@ -270,7 +270,9 @@ bool ChampSimTrace::getNextBranch(branchTrace& bt) {
                 return false;
             }
         }
-        if (cur_instr.is_branch) {
+        if (cur_instr.is_branch
+            || cur_instr.destination_registers[0] == REG_INSTRUCTION_POINTER
+            || cur_instr.destination_registers[1] == REG_INSTRUCTION_POINTER) {
             break;
         }
         n_skip++;
