@@ -48,7 +48,7 @@ namespace LLBP {
 #define OVERWRITE_SCL
 
 #ifndef GATE_LOG_ENTRIES
-#define GATE_LOG_ENTRIES 10
+#define GATE_LOG_ENTRIES 0
 #endif
 #ifndef GATE_BITS
 #define GATE_BITS 3
