@@ -1,0 +1,157 @@
+brmodel: tage64kscl, workload: traces  trace: /home/lwamz/projects/LLBP/traces/llama3-8b.champsim.trace.gz, output: 
+TAGE Config: nhist=36 minhist=6 maxhist=3000 LogG=10 LogB=13 Tbits=8 nbanklow=10 nbankhigh=20 born=13 assoc_start=9 assoc_end=23
+LogG:10, TBITS:8, UWIDTH:1, CWIDTH:3, ALTWIDTH:5, LogB:13, Hyst:2
+ (TAGE 463917)  (TOTAL 463917 bits 453 Kbits) 8x1024 8x1024 8x1024 8x1024 8x1024 8x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 12x1024 
+6 12 26 26 37 37 54 54 78 78 112 112 161 161 232 232 335 482 695 1444 3000 
+TAGE: N:21504 -> SIZE:340992,333K
+BASE: Dir:8192, Hyst:2048 -> SIZE: 10240, 10K
+nhist= 36; MInhist= 6; MAXHIST= 3000; STORAGESIZE= 351232, 343KB; NBENTRY= 21504
+SCL Config: useSC=1, useLoop=1
+ (LOOP 1248)  (SC 58190) BTB:
+Basic BTB sets: 2048 ways: 8 Total entries: 16384
+Indirect:
+history lengths: 0 0 10 16 27 44 60 96 109 219 449 487 714 1313 2146 3881 
+ITTAGE tables: 64768 bytes;Region table: 240 bytes;IUM: 384 bytes;Total Storage= 65392 bytes;
+RAS:
+RAS size: 64
+Starting simulation...
+Nbr: 1M Ninst: 15M| MPKI:     0.2478 : 3783,770332 | TotalMPKI:     0.2478 : 3783,770332 | UC:229667 | nB:1000000
+Nbr: 2M Ninst: 21M| MPKI:     0.1801 : 3936,1532676 | TotalMPKI:     0.1801 : 3936,1532676 | UC:467323 | nB:2000000
+Nbr: 3M Ninst: 28M| MPKI:     0.1417 : 4028,2294803 | TotalMPKI:     0.1417 : 4028,2294803 | UC:705196 | nB:3000000
+Nbr: 4M Ninst: 96M| MPKI:     0.0496 : 4781,3162040 | TotalMPKI:     0.0496 : 4781,3162040 | UC:837959 | nB:4000000
+-----------------------------------------------
+       Warmup complete after 100000000 instr 
+-----------------------------------------------
+Nbr: 5M Ninst: 125M| MPKI:     0.0076 : 191,683331 | TotalMPKI:     0.0398 : 4974,3941949 | UC:1058050 | nB:5000000
+
+AllBr:4999999, CondBr:683331, TakenBr:637990, Ticks:3987299
+Bi : 249966(0.36581) | BiW : 1(0.00000) | BiC : 249965(1.00000)
+TG : 433133(0.63386) | TGW : 307(0.00071) | TGC: 432826(0.99929) 
+ATG: 232(0.00034) | ATW : 50(0.21552) | ATC: 182(0.78448)
+Prov: T:[AS:359946 AC:23, BS:231582 AC:94], A:[TS:115 TC:42, BS:80 BC:38], B:[TS:3 TC:0, AS:0 AC:0]
+MPKI:: BASE:1.6138, TAGE:0.0029 Red:201439 (99.8226) Instr:125041036
+P0: 249966, 0.36581 | C: 249965, 0.36580 | W: 1, 0.00000 | Alloc:0 | Allias: p:0,n:0
+P2: 38424, 0.05623 | C: 38422, 0.05623 | W: 2, 0.00000 | Alloc:1 | Allias: p:0,n:0
+P6: 175014, 0.25612 | C: 174999, 0.25610 | W: 15, 0.00002 | Alloc:1 | Allias: p:3856,n:0
+P9: 6008, 0.00879 | C: 5998, 0.00878 | W: 10, 0.00001 | Alloc:7 | Allias: p:0,n:0
+P10: 28203, 0.04127 | C: 28196, 0.04126 | W: 7, 0.00001 | Alloc:7 | Allias: p:0,n:0
+P11: 591, 0.00086 | C: 586, 0.00086 | W: 5, 0.00001 | Alloc:3 | Allias: p:11,n:0
+P12: 1863, 0.00273 | C: 1862, 0.00272 | W: 1, 0.00000 | Alloc:3 | Allias: p:1,n:0
+P13: 2775, 0.00406 | C: 2770, 0.00405 | W: 5, 0.00001 | Alloc:13 | Allias: p:0,n:0
+P14: 17745, 0.02597 | C: 17736, 0.02596 | W: 9, 0.00001 | Alloc:9 | Allias: p:0,n:0
+P15: 26287, 0.03847 | C: 26279, 0.03846 | W: 8, 0.00001 | Alloc:10 | Allias: p:0,n:0
+P16: 4796, 0.00702 | C: 4787, 0.00701 | W: 9, 0.00001 | Alloc:7 | Allias: p:0,n:0
+P17: 4977, 0.00728 | C: 4970, 0.00727 | W: 7, 0.00001 | Alloc:10 | Allias: p:0,n:0
+P18: 14747, 0.02158 | C: 14744, 0.02158 | W: 3, 0.00000 | Alloc:11 | Allias: p:24,n:0
+P19: 1145, 0.00168 | C: 1136, 0.00166 | W: 9, 0.00001 | Alloc:11 | Allias: p:0,n:0
+P20: 43713, 0.06397 | C: 43706, 0.06396 | W: 7, 0.00001 | Alloc:8 | Allias: p:0,n:0
+P21: 850, 0.00124 | C: 848, 0.00124 | W: 2, 0.00000 | Alloc:15 | Allias: p:42,n:0
+P22: 6791, 0.00994 | C: 6778, 0.00992 | W: 13, 0.00002 | Alloc:13 | Allias: p:1,n:0
+P24: 35168, 0.05147 | C: 35161, 0.05146 | W: 7, 0.00001 | Alloc:17 | Allias: p:0,n:0
+P26: 9118, 0.01334 | C: 9098, 0.01331 | W: 20, 0.00003 | Alloc:19 | Allias: p:0,n:0
+P28: 3363, 0.00492 | C: 3324, 0.00486 | W: 39, 0.00006 | Alloc:23 | Allias: p:0,n:0
+P32: 1844, 0.00270 | C: 1813, 0.00265 | W: 31, 0.00005 | Alloc:47 | Allias: p:0,n:1
+P36: 9943, 0.01455 | C: 9795, 0.01433 | W: 148, 0.00022 | Alloc:60 | Allias: p:0,n:1
+Allocations:295, Init:168, AperI:1.76, TriesPerInit:1.839 | Useful: 0 | TC: 682973, TW: 358, uReset:0
+SCL:: L:[P:59371(0.0869) C:59371(1.0000), W:0(0.0000)] SC:[P:151(0.0002) C:121(0.8013), W:30(0.1987)] TAGE:[P:623809(0.9129) C:623648(0.9997), W:161(0.0003)] 
+MPKI:: TAGE:0.00286, SCL:0.00153 Red:46.64804 
+
+Nbr: 6M Ninst: 131M| MPKI:     0.0065 : 207,1445116 | TotalMPKI:     0.0379 : 4990,4703734 | UC:1296265 | nB:6000000
+Nbr: 7M Ninst: 138M| MPKI:     0.0083 : 324,2212844 | TotalMPKI:     0.0368 : 5107,5471462 | UC:1528537 | nB:7000000
+Nbr: 8M Ninst: 210M| MPKI:     0.0071 : 778,3071480 | TotalMPKI:     0.0264 : 5561,6330098 | UC:1669901 | nB:8000000
+Nbr: 9M Ninst: 234M| MPKI:     0.0069 : 926,3854140 | TotalMPKI:     0.0243 : 5709,7112758 | UC:1887241 | nB:9000000
+Nbr: 10M Ninst: 241M| MPKI:     0.0067 : 941,4615927 | TotalMPKI:     0.0237 : 5724,7874545 | UC:2125454 | nB:10000000
+
+AllBr:9999999, CondBr:4615927, TakenBr:4081282, Ticks:8005444
+Bi : 1911995(0.41422) | BiW : 3(0.00000) | BiC : 1911992(1.00000)
+TG : 2702999(0.58558) | TGW : 1451(0.00054) | TGC: 2701548(0.99946) 
+ATG: 933(0.00020) | ATW : 127(0.13612) | ATC: 806(0.86388)
+Prov: T:[AS:1798220 AC:120, BS:1410324 AC:632], A:[TS:434 TC:103, BS:257 BC:98], B:[TS:11 TC:0, AS:0 AC:0]
+MPKI:: BASE:5.3583, TAGE:0.0065 Red:1291891 (99.8778) Instr:241397588
+P0: 1911995, 0.41422 | C: 1911992, 0.41422 | W: 3, 0.00000 | Alloc:0 | Allias: p:0,n:0
+P2: 540506, 0.11710 | C: 540504, 0.11710 | W: 2, 0.00000 | Alloc:2 | Allias: p:0,n:0
+P6: 928745, 0.20120 | C: 928708, 0.20120 | W: 37, 0.00001 | Alloc:3 | Allias: p:53509,n:0
+P9: 71211, 0.01543 | C: 71186, 0.01542 | W: 25, 0.00001 | Alloc:14 | Allias: p:0,n:0
+P10: 293092, 0.06350 | C: 293064, 0.06349 | W: 28, 0.00001 | Alloc:21 | Allias: p:0,n:0
+P11: 2799, 0.00061 | C: 2778, 0.00060 | W: 21, 0.00000 | Alloc:10 | Allias: p:58,n:0
+P12: 7859, 0.00170 | C: 7843, 0.00170 | W: 16, 0.00000 | Alloc:16 | Allias: p:3,n:0
+P13: 23374, 0.00506 | C: 23342, 0.00506 | W: 32, 0.00001 | Alloc:27 | Allias: p:0,n:0
+P14: 90154, 0.01953 | C: 90103, 0.01952 | W: 51, 0.00001 | Alloc:45 | Allias: p:0,n:0
+P15: 94338, 0.02044 | C: 94312, 0.02043 | W: 26, 0.00001 | Alloc:42 | Allias: p:0,n:0
+P16: 57402, 0.01244 | C: 57347, 0.01242 | W: 55, 0.00001 | Alloc:54 | Allias: p:0,n:0
+P17: 59919, 0.01298 | C: 59881, 0.01297 | W: 38, 0.00001 | Alloc:35 | Allias: p:1,n:0
+P18: 51382, 0.01113 | C: 51324, 0.01112 | W: 58, 0.00001 | Alloc:70 | Allias: p:81,n:2
+P19: 15500, 0.00336 | C: 15466, 0.00335 | W: 34, 0.00001 | Alloc:64 | Allias: p:0,n:1
+P20: 137936, 0.02988 | C: 137875, 0.02987 | W: 61, 0.00001 | Alloc:86 | Allias: p:0,n:0
+P21: 5045, 0.00109 | C: 5035, 0.00109 | W: 10, 0.00000 | Alloc:57 | Allias: p:176,n:0
+P22: 30770, 0.00667 | C: 30694, 0.00665 | W: 76, 0.00002 | Alloc:98 | Allias: p:1,n:0
+P24: 117286, 0.02541 | C: 117233, 0.02540 | W: 53, 0.00001 | Alloc:128 | Allias: p:0,n:0
+P26: 36491, 0.00791 | C: 36366, 0.00788 | W: 125, 0.00003 | Alloc:138 | Allias: p:1,n:0
+P28: 13316, 0.00288 | C: 13128, 0.00284 | W: 188, 0.00004 | Alloc:142 | Allias: p:3,n:1
+P32: 9275, 0.00201 | C: 9127, 0.00198 | W: 148, 0.00003 | Alloc:326 | Allias: p:0,n:2
+P36: 117532, 0.02546 | C: 117038, 0.02536 | W: 494, 0.00011 | Alloc:351 | Allias: p:10,n:4
+Allocations:1729, Init:984, AperI:1.76, TriesPerInit:1.885 | Useful: 0 | TC: 4614346, TW: 1581, uReset:0
+SCL:: L:[P:453929(0.0983) C:453929(1.0000), W:0(0.0000)] SC:[P:492(0.0001) C:423(0.8598), W:69(0.1402)] TAGE:[P:4161506(0.9016) C:4160634(0.9998), W:872(0.0002)] 
+MPKI:: TAGE:0.00655, SCL:0.00390 Red:40.48071 
+
+  TRACE 	 : /home/lwamz/projects/LLBP/traces/llama3-8b.champsim.trace.gz
+  TOTAL -------------------------------------
+  NUM_INSTRUCTIONS    :  250000052
+  NUM_BR              :   10821593 (0.0433)
+  NUM_UNCOND_BR       :    2311397 (0.2136)
+  NUM_CONDITIONAL_BR  :    8510195 (0.7864)
+  NUM_TAKEN_BR        :    5107339 (0.4720)
+  NUM_MISPREDICTIONS  :       5847
+  Cond Ratio          : 0.000540
+  Cond MPKI           :     0.0234
+  REGION OF INTEREST --------------------------
+  ROI INSTRUCTIONS   :  150000048
+  ROI MISPREDICTIONS :       1064
+  ROI MPKI           :     0.0071
+
+AllBr:10821592, CondBr:5251577, TakenBr:4623164, Ticks:8605979
+Bi : 2189734(0.41697) | BiW : 3(0.00000) | BiC : 2189731(1.00000)
+TG : 3060832(0.58284) | TGW : 1591(0.00052) | TGC: 3059241(0.99948) 
+ATG: 1011(0.00019) | ATW : 135(0.13353) | ATC: 876(0.86647)
+Prov: T:[AS:1985300 AC:135, BS:1594878 AC:717], A:[TS:471 TC:109, BS:282 BC:103], B:[TS:11 TC:0, AS:0 AC:0]
+MPKI:: BASE:9.7785, TAGE:0.0115 Red:1465043 (99.8821) Instr:150000048
+P0: 2189734, 0.41697 | C: 2189731, 0.41697 | W: 3, 0.00000 | Alloc:0 | Allias: p:0,n:0
+P2: 643142, 0.12247 | C: 643140, 0.12247 | W: 2, 0.00000 | Alloc:2 | Allias: p:0,n:0
+P6: 1040621, 0.19815 | C: 1040584, 0.19815 | W: 37, 0.00001 | Alloc:3 | Allias: p:64616,n:0
+P9: 83691, 0.01594 | C: 83663, 0.01593 | W: 28, 0.00001 | Alloc:14 | Allias: p:0,n:0
+P10: 348667, 0.06639 | C: 348634, 0.06639 | W: 33, 0.00001 | Alloc:21 | Allias: p:0,n:0
+P11: 3099, 0.00059 | C: 3075, 0.00059 | W: 24, 0.00000 | Alloc:12 | Allias: p:93,n:0
+P12: 8504, 0.00162 | C: 8487, 0.00162 | W: 17, 0.00000 | Alloc:20 | Allias: p:3,n:0
+P13: 25380, 0.00483 | C: 25347, 0.00483 | W: 33, 0.00001 | Alloc:27 | Allias: p:0,n:0
+P14: 101745, 0.01937 | C: 101688, 0.01936 | W: 57, 0.00001 | Alloc:46 | Allias: p:0,n:0
+P15: 96679, 0.01841 | C: 96651, 0.01840 | W: 28, 0.00001 | Alloc:46 | Allias: p:0,n:0
+P16: 68904, 0.01312 | C: 68840, 0.01311 | W: 64, 0.00001 | Alloc:63 | Allias: p:0,n:0
+P17: 73377, 0.01397 | C: 73334, 0.01396 | W: 43, 0.00001 | Alloc:41 | Allias: p:2,n:0
+P18: 53442, 0.01018 | C: 53379, 0.01016 | W: 63, 0.00001 | Alloc:77 | Allias: p:93,n:2
+P19: 15914, 0.00303 | C: 15880, 0.00302 | W: 34, 0.00001 | Alloc:69 | Allias: p:0,n:1
+P20: 138909, 0.02645 | C: 138838, 0.02644 | W: 71, 0.00001 | Alloc:96 | Allias: p:0,n:0
+P21: 6009, 0.00114 | C: 5997, 0.00114 | W: 12, 0.00000 | Alloc:63 | Allias: p:190,n:0
+P22: 32759, 0.00624 | C: 32668, 0.00622 | W: 91, 0.00002 | Alloc:113 | Allias: p:1,n:0
+P24: 120003, 0.02285 | C: 119943, 0.02284 | W: 60, 0.00001 | Alloc:135 | Allias: p:0,n:0
+P26: 37906, 0.00722 | C: 37764, 0.00719 | W: 142, 0.00003 | Alloc:169 | Allias: p:1,n:1
+P28: 14264, 0.00272 | C: 14056, 0.00268 | W: 208, 0.00004 | Alloc:161 | Allias: p:4,n:1
+P32: 9519, 0.00181 | C: 9351, 0.00178 | W: 168, 0.00003 | Alloc:369 | Allias: p:0,n:2
+P36: 139309, 0.02653 | C: 138798, 0.02643 | W: 511, 0.00010 | Alloc:395 | Allias: p:10,n:4
+Allocations:1942, Init:1109, AperI:1.75, TriesPerInit:1.893 | Useful: 0 | TC: 5249848, TW: 1729, uReset:0
+SCL:: L:[P:484493(0.0923) C:484493(1.0000), W:0(0.0000)] SC:[P:507(0.0001) C:433(0.8540), W:74(0.1460)] TAGE:[P:4766577(0.9076) C:4765587(0.9998), W:990(0.0002)] 
+MPKI:: TAGE:0.01153, SCL:0.00709 Red:38.46154 
+BRANCH_DIRECT_JUMP_BTB_MISS 311
+BRANCH_DIRECT_JUMP_BTB_MPKI 0.0021
+BRANCH_INDIRECT_BTB_MISS 67
+BRANCH_INDIRECT_BTB_MPKI 0.0004
+BRANCH_CONDITIONAL_BTB_MISS 870
+BRANCH_CONDITIONAL_BTB_MPKI 0.0058
+BRANCH_DIRECT_CALL_BTB_MISS 631
+BRANCH_DIRECT_CALL_BTB_MPKI 0.0042
+BRANCH_INDIRECT_CALL_BTB_MISS 63
+BRANCH_INDIRECT_CALL_BTB_MPKI 0.0004
+BRANCH_RETURN_BTB_MISS 672
+BRANCH_RETURN_BTB_MPKI 0.0045
+TOTAL_BTB_MISS 2614
+TOTAL_BTB_MPKI 0.017
+
